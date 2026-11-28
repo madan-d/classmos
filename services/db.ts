@@ -415,7 +415,6 @@ export const db = {
               return null;
           } catch (e: any) {
                console.warn("Firestore error (findByCode), falling back to LocalStorage:", e.message);
-               // Simple fallback search in local storage
                const coursesMap = LS.getItem(LS.getKeys.COURSES);
                const found = Object.values(coursesMap).find((c: any) => c.code === code) as any;
                if (found) {

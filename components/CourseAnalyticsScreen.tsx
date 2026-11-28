@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Users, Zap, Target, TrendingUp, X, Flame, Award, Brain } from 'lucide-react';
 import { User, Course } from '../types';
 import { db } from '../services/db';
+import { API_BASE_URL } from '../services/config';
 import { AnalyticsScatterPlot, AnalyticStudent } from './AnalyticsScatterPlot';
 
 interface CourseAnalyticsScreenProps {
@@ -174,7 +175,7 @@ const CourseAnalyticsScreen: React.FC<CourseAnalyticsScreenProps> = ({ course, o
 
     const fetchAnalytics = async () => {
         try {
-            const res = await fetch('http://localhost:8000/analytics');
+            const res = await fetch(`${API_BASE_URL}/analytics`);
             const data = await res.json();
             if (data.status === 'success') {
                 setAnalyticStudents(data.students);

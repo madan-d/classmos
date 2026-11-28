@@ -18,9 +18,11 @@ import UpgradeToTeacherScreen from './components/UpgradeToTeacherScreen';
 import TeacherCourseEditor from './components/TeacherCourseEditor';
 import CourseAnalyticsScreen from './components/CourseAnalyticsScreen';
 import AITutorScreen from './components/AITutorScreen';
+import GeminiKeyModal from './components/GeminiKeyModal';
 import { Lesson, User, Course, CourseStructure } from './types';
-import { BookText, ChevronDown, ArrowLeft, Check, AlertTriangle, Copy, RefreshCw, Terminal, CheckCircle, PlusCircle, School } from 'lucide-react';
+import { BookText, ChevronDown, ArrowLeft, Check, AlertTriangle, Copy, RefreshCw, Terminal, CheckCircle, PlusCircle, School, KeyRound } from 'lucide-react';
 import { db, INITIAL_LESSONS, INITIAL_COURSE_STRUCTURE } from './services/db';
+import { DEMO_ACCOUNTS, hasGeminiApiKey, hasDismissedKeyPrompt, setDismissedKeyPrompt } from './services/config';
 
 const MOCK_COURSES: Course[] = [];
 
@@ -57,6 +59,16 @@ const App: React.FC = () => {
 
     // Header State (driven by scroll)
     const [headerInfo, setHeaderInfo] = useState({ topText: 'Unit 1', mainText: 'Loading...' });
+
+    // User-supplied Gemini API Key Modal State
+    const [hasApiKey, setHasApiKey] = useState<boolean>(() => hasGeminiApiKey());
+    const [showKeyModal, setShowKeyModal] = useState<boolean>(false);
+
+    const promptForKeyIfNeeded = useCallback(() => {
+        if (!hasGeminiApiKey() && !hasDismissedKeyPrompt()) {
+            setShowKeyModal(true);
+        }
+    }, []);
 
     // Helper to safely navigate home based on role
     const navigateHome = useCallback(() => {
@@ -158,12 +170,18 @@ const App: React.FC = () => {
                     let appUser = await db.users.findById(firebaseUser.uid);
 
                     if (!appUser) {
-                        // If no local record exists (first login, e.g. via Google), create one
+                        const emailLower = (firebaseUser.email || '').toLowerCase();
+                        const isDemoTeacher = emailLower === DEMO_ACCOUNTS.teacher.email;
+                        const isDemoStudent = emailLower === DEMO_ACCOUNTS.student.email;
+
+                        // If no Firestore record exists yet (first login, e.g. Google or Firebase-console-created demo user), create one
                         appUser = await db.users.create({
                             id: firebaseUser.uid,
-                            name: firebaseUser.displayName || 'Learner',
+                            name:
+                                firebaseUser.displayName ||
+                                (isDemoTeacher ? DEMO_ACCOUNTS.teacher.defaultName : isDemoStudent ? DEMO_ACCOUNTS.student.defaultName : 'Learner'),
                             email: firebaseUser.email || '',
-                            role: 'student' // Default for social login
+                            role: isDemoTeacher ? 'teacher' : 'student'
                         });
                     }
 
@@ -182,6 +200,7 @@ const App: React.FC = () => {
                         // Ensure students don't land on teacher pages if persisted state exists
                         setCurrentView((prev) => (prev === 'manage-course' || prev === 'course-analytics') ? 'learn' : prev);
                     }
+                    promptForKeyIfNeeded();
 
                 } catch (error: any) {
                     console.error("Initialization Error:", error);
@@ -203,7 +222,7 @@ const App: React.FC = () => {
                 userUnsubscribe();
             }
         };
-    }, []);
+    }, [promptForKeyIfNeeded]);
 
     // Heart Regeneration Logic (Student Only)
     useEffect(() => {
@@ -316,6 +335,8 @@ const App: React.FC = () => {
             await signOut(auth);
             setUser(null);
             setLessons([]);
+            setCourses([]);
+            setCourseStructure(null);
             setCurrentView('learn'); // Reset view on logout
         } catch (error) {
             console.error("Error signing out: ", error);
@@ -926,7 +947,6 @@ service cloud.firestore {
     }
 
     if (!user) {
-        // Just pass a dummy function for now, auth state is handled by listener
         return <AuthScreen onLogin={() => { }} />;
     }
 
@@ -949,6 +969,8 @@ service cloud.firestore {
                     window.scrollTo(0, 0);
                 }}
                 currentView={currentView}
+                hasApiKey={hasApiKey}
+                onOpenApiKeyModal={() => setShowKeyModal(true)}
             />
 
             <main className="lg:ml-64 xl:mr-96 min-h-screen pb-20">
@@ -963,6 +985,8 @@ service cloud.firestore {
                             onJoinCourse={handleJoinClassroom}
                             joining={isJoining}
                             joinError={joinError}
+                            hasApiKey={hasApiKey}
+                            onOpenApiKeyModal={() => setShowKeyModal(true)}
                         />
                     ) : (
                         // Students see Join Classroom instead of Upgrade Screen
@@ -1030,7 +1054,11 @@ service cloud.firestore {
 
                 {/* VIEW: AI TUTOR */}
                 {currentView === 'ai-tutor' && user.role === 'student' && (
-                    <AITutorScreen courseStructure={courseStructure} />
+                    <AITutorScreen
+                        courseStructure={courseStructure}
+                        hasApiKey={hasApiKey}
+                        onOpenApiKeyModal={() => setShowKeyModal(true)}
+                    />
                 )}
 
                 {/* VIEW: LEARN (LESSON PATH) */}
@@ -1197,6 +1225,21 @@ service cloud.firestore {
                 onLeaveCourse={handleLeaveCourse}
             />
 
+            {/* Mobile API Key Button */}
+            <div className="fixed bottom-6 left-6 lg:hidden z-30">
+                <button
+                    onClick={() => setShowKeyModal(true)}
+                    className={`px-3.5 py-2.5 rounded-full shadow-lg border-2 font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 ${
+                        hasApiKey
+                            ? 'bg-duo-card border-duo-green/60 text-duo-green'
+                            : 'bg-duo-yellow border-yellow-600 text-duo-card'
+                    }`}
+                >
+                    <KeyRound size={15} />
+                    {hasApiKey ? 'Key Set' : 'Set Key'}
+                </button>
+            </div>
+
             {/* Exercise Modal */}
             {activeLesson && user && (
                 <ExerciseModal
@@ -1206,6 +1249,7 @@ service cloud.firestore {
                     onClose={() => setActiveLesson(null)}
                     onComplete={handleLessonComplete}
                     onLoseHeart={handleLoseHeart}
+                    onOpenApiKeyModal={() => setShowKeyModal(true)}
                 />
             )}
 
@@ -1217,6 +1261,16 @@ service cloud.firestore {
                     onClose={() => setShowGuidebook(false)}
                 />
             )}
+
+            {/* Visitor Gemini API Key Modal */}
+            <GeminiKeyModal
+                isOpen={showKeyModal}
+                onClose={() => {
+                    setDismissedKeyPrompt();
+                    setShowKeyModal(false);
+                }}
+                onKeyChanged={() => setHasApiKey(hasGeminiApiKey())}
+            />
         </div>
     );
 };

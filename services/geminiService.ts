@@ -1,9 +1,15 @@
 
 import { GoogleGenAI, Type, Schema } from "@google/genai";
 import { GeneratedExercise, CourseStructure } from "../types";
+import { getGeminiApiKey } from "./config";
 
-const apiKey = process.env.API_KEY || '';
-const ai = new GoogleGenAI({ apiKey });
+const getAiClient = (): GoogleGenAI => {
+    const apiKey = getGeminiApiKey();
+    if (!apiKey) {
+        throw new Error("GEMINI_API_KEY_MISSING");
+    }
+    return new GoogleGenAI({ apiKey });
+};
 
 const quizSchema: Schema = {
     type: Type.ARRAY,
@@ -99,9 +105,7 @@ export const generateQuiz = async (
     difficulty: string,
     lessonTopic: string = "General"
 ): Promise<GeneratedExercise[]> => {
-    if (!apiKey) {
-        throw new Error("API Key is missing");
-    }
+    const ai = getAiClient();
 
     // Determine question count and Bloom's Taxonomy focus based on difficulty
     let questionCount = 3;
@@ -170,22 +174,12 @@ export const generateQuiz = async (
         return JSON.parse(text) as GeneratedExercise[];
     } catch (error) {
         console.error("Gemini API Error:", error);
-        // Fallback data
-        return [
-            {
-                type: 'MULTIPLE_CHOICE',
-                question: "There was an error generating the quiz questions.",
-                concept: "Error",
-                options: ["Retry", "Cancel", "Ignore", "Report"],
-                correctAnswer: "Retry",
-                explanation: "Please try again later."
-            }
-        ];
+        throw error;
     }
 };
 
 export const generateCourseFromDocument = async (base64Data: string, mimeType: string, subject: string, language: string): Promise<CourseStructure> => {
-    if (!apiKey) throw new Error("API Key is missing");
+    const ai = getAiClient();
 
     try {
         const response = await ai.models.generateContent({

@@ -1,5 +1,7 @@
 # Classmos
 
+![Classmos](./Classmos.png)
+
 Classmos is an AI-powered, gamified learning platform for students and teachers. It combines a Duolingo-inspired interactive learning interface with Google Gemini AI for document-to-course generation and adaptive quizzes, Firebase for authentication and real-time persistence, and a FastAPI Python backend for an AI Tutor and machine-learning student analytics.
 
 ---
@@ -99,8 +101,8 @@ npm run dev
 The frontend runs at `http://localhost:3000`.
 
 Other available npm scripts:
-- `npm run build` — Build the production bundle
-- `npm run preview` — Preview the production build locally
+- `npm run build` - Build the production bundle
+- `npm run preview` - Preview the production build locally
 
 ### 3. Run the Python Backend (AI Tutor & Analytics)
 

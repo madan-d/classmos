@@ -1,18 +1,16 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from typing import List
+from typing import List, Optional
 import os
 from google import genai
 from dotenv import load_dotenv
 
 router = APIRouter()
 
-# Load env variables
+# Load optional fallback env variables
 load_dotenv(os.path.join(os.getcwd(), ".env.local"))
-api_key = os.environ.get("GEMINI_API_KEY")
-client = None
-if api_key:
-    client = genai.Client(api_key=api_key)
+default_api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+default_client = genai.Client(api_key=default_api_key) if default_api_key else None
 
 class ChatMessage(BaseModel):
     role: str
@@ -22,18 +20,23 @@ class ChatRequest(BaseModel):
     message: str
     context: str
     history: List[ChatMessage]
+    api_key: Optional[str] = None
 
 class ChatResponse(BaseModel):
     reply: str
 
 @router.post("/chat", response_model=ChatResponse)
 async def chat_with_tutor(request: ChatRequest):
-    if not api_key:
-        raise HTTPException(status_code=500, detail="Gemini API key is missing. Please check .env.local")
-        
+    user_api_key = (request.api_key or "").strip()
+    active_client = genai.Client(api_key=user_api_key) if user_api_key else default_client
+
+    if not active_client:
+        raise HTTPException(
+            status_code=400,
+            detail="Gemini API key is required. Please enter your own Gemini API key in the app."
+        )
+
     try:
-        if not client:
-            raise HTTPException(status_code=500, detail="Gemini client not initialized")
         
         system_instruction = (
             "You are a helpful, encouraging, and clear AI Tutor for a student. "
@@ -47,11 +50,11 @@ async def chat_with_tutor(request: ChatRequest):
             role = "user" if msg.role == "user" else "model"
             formatted_history.append({"role": role, "parts": [{"text": msg.content}]})
             
-        chat = client.chats.create(model='gemma-3-27b-it', history=formatted_history)
+        chat_session = active_client.chats.create(model='gemma-3-27b-it', history=formatted_history)
         
         # Inject the system instruction as context for the latest message behind the scenes
         prompt = f"[System Instructions: {system_instruction}]\n\nStudent: {request.message}"
-        response = chat.send_message(prompt)
+        response = chat_session.send_message(prompt)
         
         return {"reply": response.text}
     except Exception as e:

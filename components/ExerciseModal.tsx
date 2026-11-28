@@ -1,6 +1,6 @@
 
-import React, { useState, useEffect } from 'react';
-import { X, CheckCircle, Heart, ArrowRight, XCircle, RefreshCw, MoveHorizontal, ArrowUp } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { X, CheckCircle, Heart, ArrowRight, XCircle, RefreshCw, MoveHorizontal, ArrowUp, KeyRound } from 'lucide-react';
 import { generateQuiz } from '../services/geminiService';
 import { GeneratedExercise, GameState, Lesson } from '../types';
 
@@ -11,10 +11,12 @@ interface ExerciseModalProps {
   onClose: () => void;
   onComplete: (xpEarned: number, heartsRecovered: boolean, score: number, totalQuestions: number, coveredConcepts: string[]) => void;
   onLoseHeart: () => void;
+  onOpenApiKeyModal: () => void;
 }
 
-const ExerciseModal: React.FC<ExerciseModalProps> = ({ lesson, difficulty, hearts, onClose, onComplete, onLoseHeart }) => {
+const ExerciseModal: React.FC<ExerciseModalProps> = ({ lesson, difficulty, hearts, onClose, onComplete, onLoseHeart, onOpenApiKeyModal }) => {
   const [gameState, setGameState] = useState<GameState>(GameState.LOADING);
+  const [errorReason, setErrorReason] = useState<'missing_key' | 'api_error'>('api_error');
   const [questions, setQuestions] = useState<GeneratedExercise[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   
@@ -43,24 +45,27 @@ const ExerciseModal: React.FC<ExerciseModalProps> = ({ lesson, difficulty, heart
   const isPracticeMode = lesson.status === 'completed';
   const currentQuestion = questions[currentIndex];
 
-  useEffect(() => {
-    const fetchQuiz = async () => {
-      try {
-        const data = await generateQuiz(
-            lesson.sectionTitle || 'General', 
-            lesson.sectionDescription || '', 
-            difficulty,
-            lesson.topic || 'General' 
-        );
-        setQuestions(data);
-        setGameState(GameState.PLAYING);
-      } catch (error) {
-        console.error(error);
-        setGameState(GameState.ERROR);
-      }
-    };
-    fetchQuiz();
+  const fetchQuiz = useCallback(async () => {
+    setGameState(GameState.LOADING);
+    try {
+      const data = await generateQuiz(
+          lesson.sectionTitle || 'General', 
+          lesson.sectionDescription || '', 
+          difficulty,
+          lesson.topic || 'General' 
+      );
+      setQuestions(data);
+      setGameState(GameState.PLAYING);
+    } catch (error: any) {
+      console.error(error);
+      setErrorReason(error?.message === 'GEMINI_API_KEY_MISSING' ? 'missing_key' : 'api_error');
+      setGameState(GameState.ERROR);
+    }
   }, [lesson, difficulty]);
+
+  useEffect(() => {
+    fetchQuiz();
+  }, [fetchQuiz]);
 
   // Reset internal state when question changes
   useEffect(() => {
@@ -221,6 +226,50 @@ const ExerciseModal: React.FC<ExerciseModalProps> = ({ lesson, difficulty, heart
         <div className="flex flex-col items-center gap-4">
             <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-duo-green"></div>
             <p className="text-white font-bold text-lg animate-pulse">Generating {difficulty} exercises...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (gameState === GameState.ERROR) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div className="bg-duo-bg border-2 border-duo-border rounded-3xl p-8 max-w-md w-full text-center space-y-6 animate-in fade-in zoom-in-95">
+          <div className="w-20 h-20 bg-duo-yellow/15 border-2 border-duo-yellow/40 rounded-full flex items-center justify-center mx-auto">
+            <KeyRound className="w-10 h-10 text-duo-yellow" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl font-extrabold text-white">
+              {errorReason === 'missing_key' ? 'Gemini API Key Required' : 'Could Not Generate Quiz'}
+            </h2>
+            <p className="text-duo-muted text-sm font-bold leading-relaxed">
+              {errorReason === 'missing_key'
+                ? 'Lessons generate adaptive quizzes using your own Google Gemini API key. Add your key in the browser to start this lesson.'
+                : 'There was an error calling the Gemini API. Please verify your API key and try again.'}
+            </p>
+          </div>
+          <div className="space-y-3">
+            <button
+              onClick={onOpenApiKeyModal}
+              className="w-full py-3 bg-duo-green hover:bg-duo-greenHover text-white font-extrabold rounded-2xl border-b-4 border-green-700 active:border-b-0 active:translate-y-1 transition-all uppercase tracking-widest text-sm flex items-center justify-center gap-2"
+            >
+              <KeyRound size={18} />
+              {errorReason === 'missing_key' ? 'Enter Gemini API Key' : 'Update Gemini API Key'}
+            </button>
+            <button
+              onClick={fetchQuiz}
+              className="w-full py-3 bg-duo-blue hover:bg-duo-blueHover text-white font-extrabold rounded-2xl border-b-4 border-blue-600 active:border-b-0 active:translate-y-1 transition-all uppercase tracking-widest text-sm flex items-center justify-center gap-2"
+            >
+              <RefreshCw size={18} />
+              Retry
+            </button>
+            <button
+              onClick={onClose}
+              className="w-full py-3 bg-duo-card hover:bg-duo-border text-duo-muted hover:text-white font-extrabold rounded-2xl border-2 border-duo-border transition-all uppercase tracking-widest text-xs"
+            >
+              Back to Home
+            </button>
+          </div>
         </div>
       </div>
     );

@@ -1,7 +1,8 @@
 
 import React, { useState, useRef } from 'react';
-import { ArrowLeft, Upload, FileText, Loader2, BookPlus, Trash2, Plus, Save, X, PlusCircle, Layers, FolderPlus, Users } from 'lucide-react';
+import { ArrowLeft, Upload, FileText, Loader2, BookPlus, Trash2, Plus, Save, X, PlusCircle, Layers, FolderPlus, Users, KeyRound } from 'lucide-react';
 import { generateCourseFromDocument } from '../services/geminiService';
+import { hasGeminiApiKey } from '../services/config';
 import { CourseStructure, Course } from '../types';
 
 interface AddCourseScreenProps {
@@ -11,9 +12,11 @@ interface AddCourseScreenProps {
   onJoinCourse: (code: string) => void;
   joining: boolean;
   joinError: string;
+  hasApiKey: boolean;
+  onOpenApiKeyModal: () => void;
 }
 
-const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGenerated, courses, onJoinCourse, joining, joinError }) => {
+const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGenerated, courses, onJoinCourse, joining, joinError, hasApiKey, onOpenApiKeyModal }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [dragActive, setDragActive] = useState(false);
@@ -31,6 +34,12 @@ const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGener
 
   const handleFile = async (file: File) => {
     if (!file) return;
+
+    if (!hasGeminiApiKey()) {
+        setError("Please add your Gemini API key before generating a course from a document.");
+        onOpenApiKeyModal();
+        return;
+    }
     
     if (!subject.trim()) {
         setError("Please enter a subject (e.g. Biology, History) before uploading.");
@@ -55,8 +64,13 @@ const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGener
                 const structure = await generateCourseFromDocument(base64Data, file.type, subject, language);
                 setPreviewStructure(structure);
                 setLoading(false);
-            } catch (err) {
-                setError("Failed to generate course. Please try a different file.");
+            } catch (err: any) {
+                if (err?.message === 'GEMINI_API_KEY_MISSING') {
+                    setError("Gemini API key is missing. Please set your key to use AI course generation.");
+                    onOpenApiKeyModal();
+                } else {
+                    setError("Failed to generate course. Check your Gemini API key or try a different file.");
+                }
                 setLoading(false);
             }
         };
@@ -350,6 +364,22 @@ const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGener
             <p className="text-duo-muted mb-6">
                 Upload a textbook PDF, notes, or an image. AI will analyze it and create a structured single unit with sections.
             </p>
+
+            {!hasApiKey && (
+                <div className="mb-6 p-4 bg-duo-yellow/10 border-2 border-duo-yellow/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-sm font-bold text-duo-yellow">
+                        Your own Gemini API key is required for AI document parsing.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={onOpenApiKeyModal}
+                        className="shrink-0 px-4 py-2 bg-duo-yellow hover:bg-duo-yellowHover text-duo-card font-extrabold text-xs uppercase tracking-wider rounded-xl flex items-center gap-2 transition-colors"
+                    >
+                        <KeyRound size={15} />
+                        Set Gemini Key
+                    </button>
+                </div>
+            )}
 
             {/* Inputs for Subject and Language */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">

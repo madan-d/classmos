@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Home, Shield, User as UserIcon, MoreHorizontal, LogOut, Bot } from 'lucide-react';
+import { Home, Shield, User as UserIcon, MoreHorizontal, LogOut, Bot, KeyRound } from 'lucide-react';
 import { User } from '../types';
 
 const NavItem = ({ icon: Icon, label, active = false, onClick }: { icon: React.ElementType, label: string, active?: boolean, onClick?: () => void }) => (
@@ -20,9 +20,11 @@ interface LeftSidebarProps {
   onLeaderboardClick: () => void;
   onAITutorClick: () => void;
   currentView: string;
+  hasApiKey: boolean;
+  onOpenApiKeyModal: () => void;
 }
 
-const LeftSidebar: React.FC<LeftSidebarProps> = ({ user, onLogout, onLearnClick, onProfileClick, onLeaderboardClick, onAITutorClick, currentView }) => {
+const LeftSidebar: React.FC<LeftSidebarProps> = ({ user, onLogout, onLearnClick, onProfileClick, onLeaderboardClick, onAITutorClick, currentView, hasApiKey, onOpenApiKeyModal }) => {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const moreMenuRef = useRef<HTMLDivElement>(null);
 
@@ -99,6 +101,24 @@ const LeftSidebar: React.FC<LeftSidebarProps> = ({ user, onLogout, onLearnClick,
           )}
         </div>
       </nav>
+
+      {/* Gemini API Key Status Button */}
+      <div className="pt-3 border-t-2 border-duo-border px-2">
+        <button
+          onClick={onOpenApiKeyModal}
+          className={`w-full flex items-center justify-between p-3 rounded-xl border-2 text-xs font-extrabold uppercase tracking-wider transition-all ${
+            hasApiKey
+              ? 'border-duo-green/40 bg-duo-green/10 text-duo-green hover:bg-duo-green/20'
+              : 'border-duo-yellow/50 bg-duo-yellow/10 text-duo-yellow hover:bg-duo-yellow/20'
+          }`}
+        >
+          <span className="flex items-center gap-2.5">
+            <KeyRound size={18} />
+            {hasApiKey ? 'Gemini Key Set' : 'Set Gemini Key'}
+          </span>
+          <span className={`w-2.5 h-2.5 rounded-full ${hasApiKey ? 'bg-duo-green' : 'bg-duo-yellow animate-pulse'}`} />
+        </button>
+      </div>
     </div>
   );
 };

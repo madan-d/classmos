@@ -1,3 +1,4 @@
+import json
 import os
 import random
 from google import genai
@@ -23,18 +24,24 @@ import uvicorn
 router = APIRouter()
 
 # --- Firebase Setup ---
-# Check for service account key
+# Check for FIREBASE_SERVICE_ACCOUNT env var (JSON string) or serviceAccountKey.json on disk
 SERVICE_ACCOUNT_KEY = os.path.join(os.getcwd(), "serviceAccountKey.json")
+SERVICE_ACCOUNT_JSON = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip()
 db = None
 
 try:
-    if os.path.exists(SERVICE_ACCOUNT_KEY):
+    if SERVICE_ACCOUNT_JSON:
+        cred = credentials.Certificate(json.loads(SERVICE_ACCOUNT_JSON))
+        firebase_admin.initialize_app(cred)
+        db = firestore.client()
+        print("Connected to Firebase using FIREBASE_SERVICE_ACCOUNT env var")
+    elif os.path.exists(SERVICE_ACCOUNT_KEY):
         cred = credentials.Certificate(SERVICE_ACCOUNT_KEY)
         firebase_admin.initialize_app(cred)
         db = firestore.client()
         print(f"Connected to Firebase using {SERVICE_ACCOUNT_KEY}")
     else:
-        print(f"Warning: {SERVICE_ACCOUNT_KEY} not found. Using SYNTHETIC DATA mode (logic from test.py).")
+        print("Warning: No Firebase service account configured. Using SYNTHETIC DATA mode.")
 except Exception as e:
     print(f"Error initializing Firebase: {e}. Using SYNTHETIC DATA mode.")
 

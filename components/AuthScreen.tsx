@@ -5,6 +5,7 @@ import { db } from '../services/db';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { User, UserRole } from '../types';
 import { GraduationCap, School } from 'lucide-react';
+import { DEMO_ACCOUNTS } from '../services/config';
 
 interface AuthScreenProps {
   onLogin: (user: Partial<User>) => void; // Passing partial user initially
@@ -89,6 +90,26 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
 
         setError(msg);
         setLoading(false);
+    }
+  };
+
+  const handleDemoLogin = async (demoRole: 'student' | 'teacher') => {
+    const account = DEMO_ACCOUNTS[demoRole];
+    setError('');
+    setLoading(true);
+    try {
+      await signInWithEmailAndPassword(auth, account.email, account.password);
+      // App.tsx onAuthStateChanged listener will handle syncing with Firestore
+    } catch (err: any) {
+      console.error('Demo Login Error:', err);
+      let msg = 'Failed to sign in to demo account.';
+      if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+        msg = `Demo ${demoRole} account (${account.email}) has not been created in Firebase Authentication yet.`;
+      } else if (err.message) {
+        msg = err.message;
+      }
+      setError(msg);
+      setLoading(false);
     }
   };
 
@@ -202,6 +223,33 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
             </svg>
             Sign in with Google
           </button>
+
+          {/* Pre-Created Firebase Demo Accounts */}
+          <div className="mt-6 pt-5 border-t-2 border-duo-border space-y-3">
+            <p className="text-xs text-center font-extrabold uppercase tracking-widest text-duo-muted">
+              Try with a Demo Account
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => handleDemoLogin('student')}
+                className="py-2.5 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-duo-blue/15 hover:bg-duo-blue/25 text-duo-blue border-2 border-duo-blue/40 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                <GraduationCap size={16} />
+                Demo Student
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => handleDemoLogin('teacher')}
+                className="py-2.5 px-3 rounded-xl font-extrabold text-xs uppercase tracking-wider bg-duo-green/15 hover:bg-duo-green/25 text-duo-green border-2 border-duo-green/40 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                <School size={16} />
+                Demo Teacher
+              </button>
+            </div>
+          </div>
 
           <div className="mt-6 text-center">
             <p className="text-duo-muted font-bold text-sm">
