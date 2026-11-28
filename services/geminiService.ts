@@ -136,7 +136,7 @@ export const generateQuiz = async (
 
     try {
         const response = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
+            model: "gemini-3.5-flash-lite",
             contents: `Generate a quiz based *only* on the provided reference text.
       
       REFERENCE TEXT:
@@ -183,7 +183,7 @@ export const generateCourseFromDocument = async (base64Data: string, mimeType: s
 
     try {
         const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash',
+            model: 'gemini-3.5-flash-lite',
             contents: [
                 {
                     inlineData: {

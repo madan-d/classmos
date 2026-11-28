@@ -58,7 +58,7 @@ def test_chat_uses_user_supplied_api_key_and_formats_history(monkeypatch):
 
     client_factory.assert_called_once_with(api_key="user-test-key-123")
     mock_client.chats.create.assert_called_once_with(
-        model="gemma-3-27b-it",
+        model="gemini-3.5-flash-lite",
         history=[
             {"role": "user", "parts": [{"text": "Hi"}]},
             {"role": "model", "parts": [{"text": "Hello!"}]},

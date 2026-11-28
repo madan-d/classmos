@@ -50,7 +50,7 @@ async def chat_with_tutor(request: ChatRequest):
             role = "user" if msg.role == "user" else "model"
             formatted_history.append({"role": role, "parts": [{"text": msg.content}]})
             
-        chat_session = active_client.chats.create(model='gemma-3-27b-it', history=formatted_history)
+        chat_session = active_client.chats.create(model='gemini-3.5-flash-lite', history=formatted_history)
         
         # Inject the system instruction as context for the latest message behind the scenes
         prompt = f"[System Instructions: {system_instruction}]\n\nStudent: {request.message}"

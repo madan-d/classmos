@@ -10,7 +10,7 @@ Classmos is an AI-powered, gamified learning platform for students and teachers.
 
 ### Student Experience
 - **Interactive Learning Path:** Progress through courses organized into units, sections, and multi-part lessons (`Part 1`, `Part 2`, `Part 3`) with built-in **Guidebook** cheat-sheets.
-- **AI-Generated Quizzes:** Exercises are dynamically generated from section content using Gemini (`gemini-2.5-flash`) across four formats:
+- **AI-Generated Quizzes:** Exercises are dynamically generated from section content using Gemini (`gemini-3.5-flash-lite`) across four formats:
   - Multiple Choice (`MULTIPLE_CHOICE`)
   - Fill in the Blank (`FILL_IN_THE_BLANK`)
   - Matching (`MATCHING`)
@@ -20,7 +20,7 @@ Classmos is an AI-powered, gamified learning platform for students and teachers.
   - **Hearts System:** 5 maximum hearts with automatic regeneration (1 heart every 5 minutes).
   - **XP, Streaks & Achievements:** Earn XP per session, build daily streaks, unlock leveled achievements, and compete on **Leaderboards**.
   - **Adaptive Elo Rating:** Tracks student proficiency (starting at `800`, K-factor `32`) relative to lesson difficulty (`800` Easy, `1200` Medium, `1600` Hard).
-- **AI Chat Tutor:** Context-aware tutor (`gemma-3-27b-it`) that answers student questions using the active course's syllabus as context.
+- **AI Chat Tutor:** Context-aware tutor (`gemini-3.5-flash-lite`) that answers student questions using the active course's syllabus as context.
 - **Classroom Enrollment:** Join teacher-created courses using a 6-digit course join code.
 
 ### Teacher Experience
@@ -40,8 +40,8 @@ Classmos is an AI-powered, gamified learning platform for students and teachers.
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Lucide React
 - **AI & ML:**
-  - `@google/genai` (`gemini-2.5-flash` for course & quiz generation)
-  - `google-genai` (`gemma-3-27b-it` for the `/chat` AI Tutor)
+  - `@google/genai` (`gemini-3.5-flash-lite` for course & quiz generation)
+  - `google-genai` (`gemini-3.5-flash-lite` for the `/chat` AI Tutor)
   - `scikit-learn`, `pandas`, `numpy`, `scipy` (K-Means clustering, Random Forest, Decision Tree, and McNemar's test)
 - **Backend & Database:**
   - Firebase Authentication & Cloud Firestore (`firebase` client SDK + `firebase-admin`)
