@@ -154,7 +154,7 @@ const TeacherCourseEditor: React.FC<TeacherCourseEditorProps> = ({ courseId, onB
 
   if (loading) {
      return (
-        <div className="min-h-screen bg-duo-bg flex items-center justify-center lg:ml-64 xl:mr-96">
+        <div className="min-h-screen bg-duo-bg flex items-center justify-center">
             <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-duo-green"></div>
         </div>
      );
@@ -162,7 +162,7 @@ const TeacherCourseEditor: React.FC<TeacherCourseEditorProps> = ({ courseId, onB
 
   if (!structure) {
       return (
-          <div className="min-h-screen bg-duo-bg text-white p-8 lg:ml-64 xl:mr-96 flex flex-col items-center justify-center">
+          <div className="min-h-screen bg-duo-bg text-white p-6 sm:p-8 flex flex-col items-center justify-center">
               <p className="text-xl font-bold mb-4">Course not found</p>
               <button onClick={onBack} className="text-duo-blue font-bold uppercase">Go Back</button>
           </div>
@@ -170,25 +170,25 @@ const TeacherCourseEditor: React.FC<TeacherCourseEditorProps> = ({ courseId, onB
   }
 
   return (
-    <div className="min-h-screen bg-duo-bg text-white pb-20 lg:ml-64 xl:mr-96">
+    <div className="min-h-screen bg-duo-bg text-white pb-20">
         
         {/* Sticky Header */}
-        <div className="sticky top-0 z-20 bg-duo-bg/95 backdrop-blur border-b-2 border-duo-border px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-4">
+        <div className="sticky top-0 z-20 bg-duo-bg/95 backdrop-blur border-b-2 border-duo-border px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                 <button 
                     onClick={onBack}
-                    className="p-2 hover:bg-duo-border rounded-xl transition-colors text-duo-muted hover:text-white"
+                    className="p-2 hover:bg-duo-border rounded-xl transition-colors text-duo-muted hover:text-white shrink-0"
                 >
                     <ArrowLeft size={24} strokeWidth={3} />
                 </button>
-                <h1 className="text-xl font-extrabold text-white truncate max-w-[200px] md:max-w-md">
+                <h1 className="text-lg sm:text-xl font-extrabold text-white truncate">
                     {structure.courseTitle}
                 </h1>
             </div>
             <button 
                 onClick={handleSave}
                 disabled={saving}
-                className="px-6 py-3 bg-duo-green hover:bg-duo-greenHover text-white font-extrabold rounded-xl border-b-4 border-green-700 active:border-b-0 active:translate-y-1 transition-all flex items-center gap-2 uppercase tracking-widest text-sm"
+                className="shrink-0 px-4 sm:px-6 py-2.5 sm:py-3 bg-duo-green hover:bg-duo-greenHover text-white font-extrabold rounded-xl border-b-4 border-green-700 active:border-b-0 active:translate-y-1 transition-all flex items-center gap-2 uppercase tracking-widest text-xs sm:text-sm"
             >
                 {saving ? 'Saving...' : (
                     <>
@@ -198,13 +198,13 @@ const TeacherCourseEditor: React.FC<TeacherCourseEditorProps> = ({ courseId, onB
             </button>
         </div>
 
-        <div className="max-w-4xl mx-auto p-6 space-y-8">
+        <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-8">
             
             {/* Code Banner */}
-            <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-3xl p-8 shadow-xl relative overflow-hidden">
+            <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-3xl p-5 sm:p-8 shadow-xl relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
                 
-                <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+                <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
                     <div>
                         <h2 className="text-indigo-200 font-bold text-sm uppercase tracking-widest mb-1">Student Join Code</h2>
                         <div className="text-4xl font-black text-white tracking-wider">{structure.code || 'NO-CODE'}</div>

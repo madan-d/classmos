@@ -12,11 +12,11 @@ interface ProfileScreenProps {
 }
 
 const StatCard = ({ icon: Icon, value, label, color, subLabel }: { icon: any, value: string | number, label: string, color: string, subLabel?: string }) => (
-    <div className="bg-duo-card border-2 border-duo-border rounded-2xl p-4 flex items-center space-x-4">
-        <Icon className={`${color}`} size={32} />
-        <div>
-            <h3 className="font-extrabold text-xl text-duo-text">{value}</h3>
-            <p className="text-duo-muted text-xs font-bold uppercase tracking-widest">{label}</p>
+    <div className="bg-duo-card border-2 border-duo-border rounded-2xl p-3 sm:p-4 flex items-center space-x-3">
+        <Icon className={`${color} shrink-0`} size={28} />
+        <div className="min-w-0">
+            <h3 className="font-extrabold text-lg sm:text-xl text-duo-text">{value}</h3>
+            <p className="text-duo-muted text-xs font-bold uppercase tracking-widest leading-tight">{label}</p>
             {subLabel && <p className="text-duo-muted text-xs mt-1">{subLabel}</p>}
         </div>
     </div>
@@ -36,13 +36,13 @@ const AchievementCard = ({ title, description, level, maxLevel, progress, maxPro
     const badgeColor = colorMap[color] || 'bg-duo-yellow';
 
     return (
-        <div className="bg-duo-card border-2 border-duo-border rounded-2xl p-4 flex items-start space-x-4">
-            <div className={`w-20 h-20 ${badgeColor} rounded-xl flex items-center justify-center text-4xl shadow-inner shrink-0 relative overflow-hidden`}>
+        <div className="bg-duo-card border-2 border-duo-border rounded-2xl p-4 flex items-start space-x-3 sm:space-x-4">
+            <div className={`w-16 h-16 sm:w-20 sm:h-20 ${badgeColor} rounded-xl flex items-center justify-center text-3xl sm:text-4xl shadow-inner shrink-0 relative overflow-hidden`}>
                 <div className="absolute inset-0 bg-black/10 transform rotate-45 translate-y-10"></div>
                 {icon}
                 <div className="absolute bottom-1 right-1 text-xs font-black text-black/40">Lvl {level}</div>
             </div>
-            <div className="flex-1 space-y-2">
+            <div className="flex-1 min-w-0 space-y-2">
                 <h3 className="font-extrabold text-lg text-duo-text">{title}</h3>
                 <p className="text-duo-muted text-sm font-medium">{description}</p>
                 
@@ -343,17 +343,17 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ user, courses, onBack, on
   );
 
   return (
-    <div className="min-h-screen bg-duo-bg text-white pb-20 lg:ml-64 xl:mr-96">
+    <div className="min-h-screen bg-duo-bg text-white pb-20">
         {/* Banner */}
-        <div className="h-48 bg-gradient-to-b from-duo-blue to-duo-bg/0 opacity-50 relative"></div>
+        <div className="h-32 sm:h-48 bg-gradient-to-b from-duo-blue to-duo-bg/0 opacity-50 relative"></div>
         
-        <div className="max-w-4xl mx-auto px-6 -mt-20 relative">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 -mt-10 sm:-mt-16 relative">
             
             {/* Header Info */}
-            <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-6 mb-10">
-                <div className="flex items-end gap-6">
-                     <div className="relative group cursor-pointer" onClick={() => setIsEditingAvatar(true)}>
-                        <div className="w-32 h-32 rounded-full border-4 border-duo-bg bg-duo-card shadow-xl overflow-hidden">
+            <div className="flex flex-col sm:flex-row items-center sm:items-end justify-between gap-4 sm:gap-6 mb-8 sm:mb-10">
+                <div className="flex flex-col sm:flex-row items-center sm:items-end text-center sm:text-left gap-4 sm:gap-6">
+                     <div className="relative group cursor-pointer shrink-0" onClick={() => setIsEditingAvatar(true)}>
+                        <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-full border-4 border-duo-bg bg-duo-card shadow-xl overflow-hidden">
                             {user.avatarUrl ? (
                                 <img 
                                     src={user.avatarUrl} 
@@ -366,9 +366,9 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ user, courses, onBack, on
                              <Edit2 size={12} className="text-white" />
                          </div>
                      </div>
-                     <div className="mb-2">
-                         <h1 className="text-3xl font-extrabold text-white">{user.name}</h1>
-                         <div className="flex items-center gap-4 text-duo-muted font-bold text-sm mt-1">
+                     <div className="mb-2 min-w-0">
+                         <h1 className="text-2xl sm:text-3xl font-extrabold text-white break-words">{user.name}</h1>
+                         <div className="flex items-center justify-center sm:justify-start gap-3 sm:gap-4 text-duo-muted font-bold text-sm mt-1 flex-wrap">
                             <span>{user.name.toLowerCase().replace(/\s/g, '')}</span>
                             <span>•</span>
                             <span className="uppercase tracking-widest">{user.role}</span>
@@ -377,14 +377,14 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ user, courses, onBack, on
                 </div>
             </div>
 
-            <div className={`grid grid-cols-1 ${!isTeacher ? 'lg:grid-cols-2' : ''} gap-8`}>
+            <div className={`grid grid-cols-1 ${!isTeacher ? 'xl:grid-cols-2' : ''} gap-8`}>
                 
                 {/* Left Column - Student Only */}
                 {!isTeacher && (
-                <div className="space-y-8">
+                <div className="space-y-8 min-w-0">
                         <div>
                             <h2 className="text-xl font-extrabold mb-4">Statistics</h2>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 sm:gap-4">
                                 <StatCard icon={Flame} value={user.streak || 0} label="Day Streak" color="text-orange-500" />
                                 <StatCard icon={Zap} value={user.xp || 0} label="Total XP" color="text-yellow-400" />
                                 <StatCard icon={Award} value={user.topFinishes || 0} label="Top 3 Finishes" color="text-yellow-500" />
@@ -421,7 +421,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ user, courses, onBack, on
                 )}
 
                 {/* Right Column */}
-                <div className="space-y-8">
+                <div className="space-y-8 min-w-0">
                     
                      {/* Achievements - Student Only */}
                     {!isTeacher && (
@@ -448,10 +448,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ user, courses, onBack, on
                                     onClick={() => !isTeacher && setSelectedCourse(course)}
                                     className={`bg-duo-card border-2 border-duo-border rounded-2xl p-4 flex items-center justify-between transition-colors group ${!isTeacher ? 'cursor-pointer hover:bg-duo-border/30' : ''}`}
                                 >
-                                    <div className="flex items-center gap-4">
-                                        <span className="text-3xl">{course.flag}</span>
-                                        <div>
-                                            <h3 className={`font-extrabold text-duo-text transition-colors ${!isTeacher ? 'group-hover:text-duo-blue' : ''}`}>{course.title}</h3>
+                                    <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                                        <span className="text-3xl shrink-0">{course.flag}</span>
+                                        <div className="min-w-0">
+                                            <h3 className={`font-extrabold text-duo-text transition-colors truncate ${!isTeacher ? 'group-hover:text-duo-blue' : ''}`}>{course.title}</h3>
                                             {isTeacher ? (
                                                 <p className="text-duo-muted text-xs font-bold flex items-center gap-1">
                                                     <Users size={12} />

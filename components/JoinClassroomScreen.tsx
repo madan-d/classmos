@@ -13,8 +13,8 @@ const JoinClassroomScreen: React.FC<JoinClassroomScreenProps> = ({ onJoin, onBac
   const [code, setCode] = useState('');
 
   return (
-    <div className="min-h-screen bg-duo-bg flex flex-col items-center justify-center p-6 lg:ml-64 xl:mr-96 relative">
-      <div className="max-w-3xl w-full bg-white rounded-3xl p-8 shadow-xl animate-in zoom-in-95 duration-300">
+    <div className="min-h-screen bg-duo-bg flex flex-col items-center justify-center p-4 sm:p-6 relative">
+      <div className="max-w-3xl w-full bg-white rounded-3xl p-6 sm:p-8 shadow-xl animate-in zoom-in-95 duration-300">
         <div className="flex items-center gap-4 mb-2">
             <Users className="text-black" size={24} />
             <h1 className="text-2xl font-extrabold text-black">Join a Classroom</h1>

@@ -20,7 +20,7 @@ const FeatureRow = ({ icon: Icon, title, description }: { icon: any, title: stri
 
 const UpgradeToTeacherScreen: React.FC<UpgradeToTeacherScreenProps> = ({ onBack }) => {
   return (
-    <div className="min-h-screen bg-[#0a0f12] text-white lg:ml-64 xl:mr-96 flex flex-col relative overflow-hidden">
+    <div className="min-h-screen bg-[#0a0f12] text-white flex flex-col relative overflow-hidden">
         {/* Decorative Background Elements */}
         <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-[#1cb0f6]/20 to-transparent pointer-events-none"></div>
         <div className="absolute top-[-100px] right-[-100px] w-[400px] h-[400px] bg-purple-600/20 rounded-full blur-[100px] pointer-events-none"></div>

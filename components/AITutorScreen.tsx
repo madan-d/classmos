@@ -82,17 +82,17 @@ const AITutorScreen: React.FC<AITutorScreenProps> = ({ courseStructure, hasApiKe
   };
 
   return (
-    <div className="flex-1 flex justify-center p-4 lg:p-8 bg-duo-bg min-h-screen">
-      <div className="w-full max-w-4xl flex flex-col h-[calc(100vh-4rem)] lg:h-[calc(100vh-4rem)] bg-duo-card border-2 border-duo-border rounded-2xl overflow-hidden shadow-sm">
+    <div className="flex-1 flex justify-center p-3 sm:p-4 lg:p-8 bg-duo-bg">
+      <div className="w-full max-w-4xl flex flex-col h-[calc(100dvh-9.5rem)] lg:h-[calc(100vh-4rem)] bg-duo-card border-2 border-duo-border rounded-2xl overflow-hidden shadow-sm">
         {/* Header */}
-        <div className="p-4 border-b-2 border-duo-border flex items-center justify-between gap-3">
+        <div className="p-3 sm:p-4 border-b-2 border-duo-border flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-duo-blue/20 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-duo-blue/20 flex items-center justify-center shrink-0">
               <Bot className="text-duo-blue" size={24} />
             </div>
             <div>
               <h2 className="font-bold text-duo-text text-lg tracking-wide">AI Tutor</h2>
-              <p className="text-sm text-duo-muted font-medium">Ask me anything about your current lessons!</p>
+              <p className="text-xs sm:text-sm text-duo-muted font-medium">Ask me anything about your current lessons!</p>
             </div>
           </div>
           <button

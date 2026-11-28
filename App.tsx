@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { auth } from './services/firebase';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import LeftSidebar from './components/LeftSidebar';
@@ -20,7 +20,7 @@ import CourseAnalyticsScreen from './components/CourseAnalyticsScreen';
 import AITutorScreen from './components/AITutorScreen';
 import GeminiKeyModal from './components/GeminiKeyModal';
 import { Lesson, User, Course, CourseStructure } from './types';
-import { BookText, ChevronDown, ArrowLeft, Check, AlertTriangle, Copy, RefreshCw, Terminal, CheckCircle, PlusCircle, School, KeyRound } from 'lucide-react';
+import { BookText, ChevronDown, ArrowLeft, Check, AlertTriangle, Copy, RefreshCw, Terminal, CheckCircle, PlusCircle, School, KeyRound, Flame, Heart, Home, Shield, User as UserIcon, Bot, LogOut } from 'lucide-react';
 import { db, INITIAL_LESSONS, INITIAL_COURSE_STRUCTURE } from './services/db';
 import { DEMO_ACCOUNTS, hasGeminiApiKey, hasDismissedKeyPrompt, setDismissedKeyPrompt } from './services/config';
 

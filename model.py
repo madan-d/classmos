@@ -60,6 +60,8 @@ class StudentMetrics(BaseModel):
 class AnalyticsResponse(BaseModel):
     students: List[StudentMetrics]
     status: str # 'success' or 'insufficient_data'
+    source: Optional[str] = None # 'firebase' or 'synthetic'
+    source: str = 'firebase'
 
 # --- Logic ---
 
@@ -229,48 +231,52 @@ def classify_students(df):
     return df, "success"
 
 @router.get("/analytics", response_model=AnalyticsResponse)
-async def get_analytics():
+async def get_analytics(synthetic: bool = False):
     df_students = pd.DataFrame()
+    data_source = "synthetic" if synthetic else "firebase"
     
-    # 1. Fetch Data
+    # 1. Fetch Data (unless synthetic mode is explicitly requested)
     connection_failed = False
-    if db:
-        try:
-            users_ref = db.collection('users')
-            query = users_ref.where('role', '==', 'student').stream()
-            
-            data_list = []
-            for doc in query:
-                d = doc.to_dict()
-                data_list.append({
-                    "id": doc.id,
-                    "name": d.get('name', 'Unknown'),
-                    "total_accuracy": d.get('totalAccuracy', 0) or 0,
-                    "streak": d.get('streak', 0) or 0,
-                    "xp": d.get('xp', 0) or 0
-                })
-            
-            if data_list:
-                df_students = pd.DataFrame(data_list)
-        except Exception as e:
-            print(f"Error fetching from Firebase: {e}")
+    if not synthetic:
+        if db:
+            try:
+                users_ref = db.collection('users')
+                query = users_ref.where('role', '==', 'student').stream()
+                
+                data_list = []
+                for doc in query:
+                    d = doc.to_dict()
+                    data_list.append({
+                        "id": doc.id,
+                        "name": d.get('name', 'Unknown'),
+                        "total_accuracy": d.get('totalAccuracy', 0) or 0,
+                        "streak": d.get('streak', 0) or 0,
+                        "xp": d.get('xp', 0) or 0
+                    })
+                
+                if data_list:
+                    df_students = pd.DataFrame(data_list)
+            except Exception as e:
+                print(f"Error fetching from Firebase: {e}")
+                connection_failed = True
+        else:
             connection_failed = True
-    else:
-        connection_failed = True
     
     # 2. Logic Branching
-    if connection_failed:
-        print("Connection to Firebase failed or DB not initialized. Using SYNTHETIC DATA.")
+    if synthetic or connection_failed:
+        if connection_failed and not synthetic:
+            print("Connection to Firebase failed or DB not initialized. Using SYNTHETIC DATA.")
+        data_source = "synthetic"
         df_students = generate_synthetic_data()
     elif df_students.empty or len(df_students) < 5:
-        return {"students": [], "status": "insufficient_data"}
+        return {"students": [], "status": "insufficient_data", "source": "firebase"}
 
     # 4. Process Logic
     df_students = calculate_metrics(df_students)
     df_students, status = classify_students(df_students)
     
     if status == "insufficient_data":
-         return {"students": [], "status": "insufficient_data"}
+         return {"students": [], "status": "insufficient_data", "source": data_source}
 
     # 5. Format Response
     result = []
@@ -287,4 +293,4 @@ async def get_analytics():
             "is_at_risk": bool(row['is_at_risk'])
         })
         
-    return {"students": result, "status": "success"}
+    return {"students": result, "status": "success", "source": data_source}

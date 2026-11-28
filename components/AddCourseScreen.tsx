@@ -171,10 +171,10 @@ const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGener
   // Preview / Edit View
   if (previewStructure) {
       return (
-        <div className="min-h-screen bg-duo-bg text-white p-6 pb-20 lg:ml-64 xl:mr-96">
+        <div className="min-h-screen bg-duo-bg text-white p-4 sm:p-6 pb-20">
             <div className="max-w-4xl mx-auto space-y-8">
-                <div className="flex items-center justify-between mb-8 sticky top-0 bg-duo-bg/95 backdrop-blur z-10 py-4 border-b-2 border-duo-border">
-                    <div className="flex items-center space-x-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8 sticky top-0 bg-duo-bg/95 backdrop-blur z-10 py-4 border-b-2 border-duo-border">
+                    <div className="flex items-center space-x-3 sm:space-x-4">
                         <button 
                             onClick={() => setPreviewStructure(null)}
                             className="p-2 hover:bg-duo-border rounded-xl transition-colors text-duo-muted hover:text-duo-red"
@@ -182,21 +182,21 @@ const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGener
                             <ArrowLeft size={24} />
                         </button>
                         <div>
-                            <h1 className="text-2xl font-extrabold text-duo-text">
+                            <h1 className="text-xl sm:text-2xl font-extrabold text-duo-text">
                                 {loading ? 'Review Course' : 'Edit Generated Unit'}
                             </h1>
                         </div>
                     </div>
-                    <div className="flex gap-4">
+                    <div className="flex gap-3">
                          <button 
                             onClick={() => setPreviewStructure(null)}
-                            className="px-6 py-3 font-bold text-duo-red hover:bg-duo-red/10 rounded-xl transition-colors"
+                            className="px-4 sm:px-6 py-2.5 sm:py-3 font-bold text-duo-red hover:bg-duo-red/10 rounded-xl transition-colors"
                         >
                             Discard
                         </button>
                         <button 
                             onClick={() => onCourseGenerated(previewStructure, targetCourseId)}
-                            className="px-6 py-3 bg-duo-green hover:bg-duo-greenHover text-white font-extrabold rounded-xl border-b-4 border-green-700 active:border-b-0 active:translate-y-1 transition-all flex items-center gap-2"
+                            className="px-4 sm:px-6 py-2.5 sm:py-3 bg-duo-green hover:bg-duo-greenHover text-white font-extrabold rounded-xl border-b-4 border-green-700 active:border-b-0 active:translate-y-1 transition-all flex items-center gap-2"
                         >
                             <Save size={20} />
                             Save
@@ -337,22 +337,22 @@ const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGener
 
   // Upload / Start View
   return (
-    <div className="min-h-screen bg-duo-bg text-white p-6 pb-20 lg:ml-64 xl:mr-96">
-      <div className="max-w-3xl mx-auto space-y-8">
+    <div className="min-h-screen bg-duo-bg text-white p-4 sm:p-6 pb-20">
+      <div className="max-w-3xl mx-auto space-y-6 sm:space-y-8">
         
         {/* Header */}
-        <div className="flex items-center space-x-4 mb-8">
+        <div className="flex items-center space-x-4 mb-6 sm:mb-8">
             <button 
                 onClick={onBack}
                 className="p-2 hover:bg-duo-border rounded-xl transition-colors"
             >
                 <ArrowLeft size={24} className="text-duo-muted" />
             </button>
-            <h1 className="text-2xl font-extrabold text-duo-text">Create or Join Course</h1>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-duo-text">Create or Join Course</h1>
         </div>
 
         {/* AI Upload Section */}
-        <div className="bg-duo-card border-2 border-duo-border rounded-3xl p-8 relative overflow-hidden">
+        <div className="bg-duo-card border-2 border-duo-border rounded-3xl p-5 sm:p-8 relative overflow-hidden">
             <div className="absolute top-0 right-0 p-4 opacity-10">
                 <FileText size={120} />
             </div>
@@ -406,7 +406,7 @@ const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGener
             </div>
 
             <div 
-                className={`border-4 border-dashed rounded-2xl p-10 text-center transition-all cursor-pointer flex flex-col items-center justify-center min-h-[300px] ${
+                className={`border-4 border-dashed rounded-2xl p-6 sm:p-10 text-center transition-all cursor-pointer flex flex-col items-center justify-center min-h-[220px] sm:min-h-[300px] ${
                     dragActive ? 'border-duo-blue bg-duo-blue/10' : 'border-duo-border hover:border-duo-muted hover:bg-duo-border/20'
                 }`}
                 onDragEnter={() => setDragActive(true)}
@@ -463,7 +463,7 @@ const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGener
         </div>
 
         {/* Manual Section */}
-        <div className="bg-duo-card border-2 border-duo-border rounded-3xl p-8 opacity-90 hover:opacity-100 transition-opacity">
+        <div className="bg-duo-card border-2 border-duo-border rounded-3xl p-5 sm:p-8 opacity-90 hover:opacity-100 transition-opacity">
             <h2 className="text-xl font-bold mb-2 flex items-center gap-2">
                 <BookPlus className="text-duo-green" /> 
                 Create Manually
@@ -481,7 +481,7 @@ const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGener
         </div>
 
         {/* Join Existing Section */}
-        <div className="bg-duo-card border-2 border-duo-border rounded-3xl p-8 opacity-90 hover:opacity-100 transition-opacity">
+        <div className="bg-duo-card border-2 border-duo-border rounded-3xl p-5 sm:p-8 opacity-90 hover:opacity-100 transition-opacity">
             <h2 className="text-xl font-bold mb-2 flex items-center gap-2">
                 <Users className="text-duo-blue" /> 
                 Join Existing Course
@@ -489,7 +489,7 @@ const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGener
             <p className="text-duo-muted mb-6">
                 Enter a 6-digit course code to join another classroom as a co-teacher or observer.
             </p>
-            <div className="flex gap-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                 <input 
                     type="text" 
                     placeholder="Course Code" 
@@ -501,7 +501,7 @@ const AddCourseScreen: React.FC<AddCourseScreenProps> = ({ onBack, onCourseGener
                 <button 
                     onClick={() => onJoinCourse(joinCode)}
                     disabled={joining || joinCode.length < 6}
-                    className="px-8 py-3 bg-duo-blue hover:bg-duo-blueHover text-white font-extrabold rounded-xl border-b-4 border-blue-600 active:border-b-0 active:translate-y-1 transition-all uppercase tracking-widest disabled:opacity-50 disabled:active:border-b-4 disabled:active:translate-y-0"
+                    className="w-full sm:w-auto px-8 py-3 bg-duo-blue hover:bg-duo-blueHover text-white font-extrabold rounded-xl border-b-4 border-blue-600 active:border-b-0 active:translate-y-1 transition-all uppercase tracking-widest disabled:opacity-50 disabled:active:border-b-4 disabled:active:translate-y-0"
                 >
                     {joining ? '...' : 'Join'}
                 </button>

@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Users, Zap, Target, TrendingUp, X, Flame, Award, Brain } from 'lucide-react';
+import { ArrowLeft, Users, Zap, Target, TrendingUp, X, Flame, Award, Brain, FlaskConical, RefreshCw } from 'lucide-react';
 import { User, Course } from '../types';
 import { db } from '../services/db';
 import { API_BASE_URL } from '../services/config';
@@ -167,21 +167,144 @@ const StudentDetailModal = ({ student, onClose }: { student: User, onClose: () =
     </div>
 );
 
+const buildSyntheticEloHistory = (finalElo: number): number[] => {
+    const start = 800;
+    const steps = 6;
+    return Array.from({ length: steps }, (_, i) => {
+        if (i === 0) return start;
+        if (i === steps - 1) return finalElo;
+        const progress = i / (steps - 1);
+        const jitter = Math.round((Math.random() - 0.5) * 30);
+        return Math.max(400, Math.round(start + (finalElo - start) * progress + jitter));
+    });
+};
+
+const randomNormal = (mean: number, stdDev: number): number => {
+    const u1 = Math.max(1e-7, Math.random());
+    const u2 = Math.random();
+    const z0 = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+    return mean + z0 * stdDev;
+};
+
+const generateLocalSyntheticAnalytics = (count = 120): AnalyticStudent[] => {
+    const raw = Array.from({ length: count }, (_, i) => {
+        const totalAccuracy = Math.round(Math.min(100, Math.max(30, randomNormal(75, 15))));
+        // Geometric distribution (p = 0.1)
+        const streak = Math.max(1, Math.min(45, Math.ceil(Math.log(1 - Math.random()) / Math.log(0.9))));
+        const xp = Math.max(50, Math.round(Math.abs(randomNormal(1000, 500)) + streak * 50));
+        const streakNorm = Math.min(1, Math.max(0, streak / 30)) * 100;
+        const retentionRate = Math.round(totalAccuracy * 0.7 + streakNorm * 0.3);
+        const elo = Math.round(800 + (totalAccuracy - 50) * 10 + xp / 100);
+        const isAtRisk = retentionRate < 60;
+
+        return {
+            id: `synth_student_${i + 1}`,
+            name: `Student ${i + 1}`,
+            email: `student${i + 1}@demo.classmos.app`,
+            role: 'student' as const,
+            joinedDate: new Date().toISOString(),
+            totalAccuracy,
+            streak,
+            xp,
+            retentionRate,
+            elo,
+            eloHistory: buildSyntheticEloHistory(elo),
+            is_at_risk: isAtRisk,
+        };
+    });
+
+    // Assign 3 performance clusters ordered by Elo & accuracy (mirroring KMeans rank order in model.py)
+    const sortedByElo = [...raw].sort((a, b) => (b.elo || 800) - (a.elo || 800));
+    const topCut = Math.floor(count / 3);
+    const midCut = Math.floor((2 * count) / 3);
+    const categoryById = new Map<string, 'Top Performer' | 'Consistent Learner' | 'Needs Support'>();
+
+    sortedByElo.forEach((student, idx) => {
+        if (idx < topCut) categoryById.set(student.id, 'Top Performer');
+        else if (idx < midCut) categoryById.set(student.id, 'Consistent Learner');
+        else categoryById.set(student.id, 'Needs Support');
+    });
+
+    return raw.map((student) => ({
+        ...student,
+        category: categoryById.get(student.id) || 'Consistent Learner',
+    }));
+};
+
 const CourseAnalyticsScreen: React.FC<CourseAnalyticsScreenProps> = ({ course, onBack }) => {
     const [students, setStudents] = useState<User[]>([]);
     const [analyticStudents, setAnalyticStudents] = useState<AnalyticStudent[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
 
+    // Synthesized Data Toggle State
+    const [useSyntheticData, setUseSyntheticData] = useState(false);
+    const [syntheticStudents, setSyntheticStudents] = useState<AnalyticStudent[]>([]);
+    const [syntheticLoading, setSyntheticLoading] = useState(false);
+    const [syntheticSource, setSyntheticSource] = useState<'backend' | 'local' | null>(null);
+
+    const normalizeBackendStudent = (s: any): AnalyticStudent => {
+        const elo = Math.round(s.elo ?? 800);
+        const retention = Math.round(s.retentionRate ?? s.retention_rate ?? 0);
+        return {
+            id: s.id,
+            name: s.name || 'Student',
+            email: '',
+            role: 'student',
+            joinedDate: '',
+            totalAccuracy: Math.round(s.totalAccuracy ?? 0),
+            streak: s.streak ?? 0,
+            xp: s.xp ?? 0,
+            elo,
+            retentionRate: retention,
+            eloHistory: s.eloHistory || buildSyntheticEloHistory(elo),
+            category: s.category,
+            is_at_risk: Boolean(s.is_at_risk),
+        };
+    };
+
     const fetchAnalytics = async () => {
         try {
             const res = await fetch(`${API_BASE_URL}/analytics`);
             const data = await res.json();
-            if (data.status === 'success') {
-                setAnalyticStudents(data.students);
+            if (data.status === 'success' && Array.isArray(data.students)) {
+                setAnalyticStudents(data.students.map(normalizeBackendStudent));
             }
         } catch (e) {
             console.error("Failed to fetch analytics", e);
+        }
+    };
+
+    const loadSyntheticAnalytics = async () => {
+        setSyntheticLoading(true);
+        try {
+            const res = await fetch(`${API_BASE_URL}/analytics?synthetic=true`);
+            if (res.ok) {
+                const data = await res.json();
+                if (data.status === 'success' && Array.isArray(data.students) && data.students.length > 0) {
+                    setSyntheticStudents(data.students.map(normalizeBackendStudent));
+                    setSyntheticSource('backend');
+                    setSyntheticLoading(false);
+                    return;
+                }
+            }
+        } catch {
+            // Backend unreachable (e.g. static Vercel demo) - use client-side synthetic generator
+        }
+
+        setSyntheticStudents(generateLocalSyntheticAnalytics(120));
+        setSyntheticSource('local');
+        setSyntheticLoading(false);
+    };
+
+    const handleToggleSynthetic = async () => {
+        if (useSyntheticData) {
+            setUseSyntheticData(false);
+            return;
+        }
+        setUseSyntheticData(true);
+        if (syntheticStudents.length === 0) {
+            await loadSyntheticAnalytics();
         }
     };
 
@@ -190,6 +313,8 @@ const CourseAnalyticsScreen: React.FC<CourseAnalyticsScreenProps> = ({ course, o
             if (course) {
                 const data = await db.users.getStudentsByCourse(course.id);
                 setStudents(data);
+            } else {
+                setStudents([]);
             }
             setLoading(false);
         };
@@ -201,55 +326,148 @@ const CourseAnalyticsScreen: React.FC<CourseAnalyticsScreenProps> = ({ course, o
         return () => clearInterval(interval);
     }, [course]);
 
+    const displayedStudents: AnalyticStudent[] = useSyntheticData ? syntheticStudents : students;
+    const displayedAnalyticStudents: AnalyticStudent[] = useSyntheticData ? syntheticStudents : analyticStudents;
+
     // Derived Stats
-    const avgAccuracy = students.length > 0
-        ? Math.round(students.reduce((acc, s) => acc + (s.totalAccuracy || 0), 0) / students.length)
+    const avgAccuracy = displayedStudents.length > 0
+        ? Math.round(displayedStudents.reduce((acc, s) => acc + (s.totalAccuracy || 0), 0) / displayedStudents.length)
         : 0;
 
-    const avgXP = students.length > 0
-        ? Math.round(students.reduce((acc, s) => acc + (s.xp || 0), 0) / students.length)
+    const avgXP = displayedStudents.length > 0
+        ? Math.round(displayedStudents.reduce((acc, s) => acc + (s.xp || 0), 0) / displayedStudents.length)
         : 0;
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-duo-bg flex items-center justify-center lg:ml-64 xl:mr-96">
+            <div className="min-h-screen bg-duo-bg flex items-center justify-center">
                 <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-duo-green"></div>
             </div>
         );
     }
 
-    if (!course) return null;
-
     return (
-        <div className="min-h-screen bg-duo-bg text-white pb-20 lg:ml-64 xl:mr-96">
+        <div className="min-h-screen bg-duo-bg text-white pb-20">
             {/* Header */}
-            <div className="sticky top-0 z-40 bg-duo-bg/95 backdrop-blur-sm border-b-2 border-duo-border px-6 py-4 flex items-center gap-4">
-                <button
-                    onClick={onBack}
-                    className="p-2 hover:bg-duo-border rounded-xl transition-colors text-duo-muted hover:text-white"
-                >
-                    <ArrowLeft size={24} strokeWidth={3} />
-                </button>
-                <div>
-                    <h1 className="text-xl font-extrabold text-white">{course.title}</h1>
-                    <p className="text-xs font-bold text-duo-muted uppercase tracking-widest">Analytics Dashboard</p>
+            <div className="sticky top-0 z-30 bg-duo-bg/95 backdrop-blur-sm border-b-2 border-duo-border px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <button
+                        onClick={onBack}
+                        className="p-2 hover:bg-duo-border rounded-xl transition-colors text-duo-muted hover:text-white shrink-0"
+                    >
+                        <ArrowLeft size={24} strokeWidth={3} />
+                    </button>
+                    <div className="min-w-0">
+                        <h1 className="text-lg sm:text-xl font-extrabold text-white truncate">
+                            {course ? course.title : 'Analytics Dashboard'}
+                        </h1>
+                        <p className="text-xs font-bold text-duo-muted uppercase tracking-widest">
+                            {useSyntheticData ? 'Synthesized Data Mode' : 'Analytics Dashboard'}
+                        </p>
+                    </div>
+                </div>
+
+                {/* Synthesized Data Toggle Button */}
+                <div className="flex items-center gap-2 shrink-0">
+                    {useSyntheticData && (
+                        <button
+                            type="button"
+                            onClick={loadSyntheticAnalytics}
+                            disabled={syntheticLoading}
+                            title="Regenerate synthesized dataset"
+                            className="p-2.5 rounded-xl border-2 border-duo-border bg-duo-card hover:bg-duo-border/60 text-duo-muted hover:text-white transition-colors disabled:opacity-50"
+                        >
+                            <RefreshCw size={16} className={syntheticLoading ? 'animate-spin' : ''} />
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        onClick={handleToggleSynthetic}
+                        disabled={syntheticLoading}
+                        aria-pressed={useSyntheticData}
+                        className={`px-3.5 py-2 rounded-xl border-2 font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 transition-all ${
+                            useSyntheticData
+                                ? 'bg-duo-green/15 border-duo-green text-duo-green hover:bg-duo-green/25'
+                                : 'bg-duo-card border-duo-border text-duo-muted hover:text-white hover:border-duo-blue/60'
+                        }`}
+                    >
+                        <FlaskConical size={16} />
+                        <span>Synthesized Data: {useSyntheticData ? 'ON' : 'OFF'}</span>
+                    </button>
                 </div>
             </div>
 
-            <div className="max-w-4xl mx-auto p-6 space-y-8">
+            {!course && !useSyntheticData ? (
+                <div className="max-w-2xl mx-auto p-6 mt-10">
+                    <div className="bg-duo-card border-2 border-duo-border rounded-3xl p-8 text-center space-y-6">
+                        <div className="w-16 h-16 rounded-2xl bg-duo-blue/15 border-2 border-duo-blue/30 flex items-center justify-center mx-auto">
+                            <FlaskConical size={32} className="text-duo-blue" />
+                        </div>
+                        <div className="space-y-2">
+                            <h2 className="text-2xl font-extrabold text-white">No Active Course Selected</h2>
+                            <p className="text-duo-muted font-bold text-sm">
+                                Create a course to track live students, or turn on synthesized data to preview the ML analytics dashboard immediately.
+                            </p>
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                            <button
+                                type="button"
+                                onClick={handleToggleSynthetic}
+                                className="px-6 py-3 bg-duo-green hover:bg-duo-greenHover text-white font-extrabold rounded-xl border-b-4 border-green-700 active:border-b-0 active:translate-y-1 transition-all uppercase tracking-widest text-xs flex items-center justify-center gap-2"
+                            >
+                                <FlaskConical size={16} />
+                                Turn On Synthesized Data
+                            </button>
+                            <button
+                                type="button"
+                                onClick={onBack}
+                                className="px-6 py-3 bg-duo-bg hover:bg-duo-border text-white font-extrabold rounded-xl border-2 border-duo-border transition-all uppercase tracking-widest text-xs"
+                            >
+                                Create / Manage Course
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            ) : (
+            <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-8">
+                {useSyntheticData && (
+                    <div className="bg-duo-green/10 border-2 border-duo-green/30 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 text-sm font-bold text-duo-green">
+                            <FlaskConical size={18} className="shrink-0" />
+                            <span>
+                                Viewing synthesized student analytics ({syntheticStudents.length} students
+                                {syntheticSource === 'backend' ? ' via FastAPI ML pipeline' : ' generated in-browser'}).
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setUseSyntheticData(false)}
+                            className="text-xs font-extrabold uppercase tracking-wider text-duo-muted hover:text-white transition-colors"
+                        >
+                            Switch to Live Data
+                        </button>
+                    </div>
+                )}
 
                 {/* Overview Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <StatCard icon={Users} value={students.length} label="Total Students" color="text-duo-blue" />
+                    <StatCard icon={Users} value={displayedStudents.length} label="Total Students" color="text-duo-blue" />
                     <StatCard icon={Target} value={`${avgAccuracy}%`} label="Class Accuracy" color="text-duo-green" />
                     <StatCard icon={Zap} value={avgXP} label="Avg XP / Student" color="text-yellow-400" />
                 </div>
 
                 {/* Leaderboard Table */}
                 <div>
-                    <h2 className="text-xl font-extrabold mb-4 flex items-center gap-2">
-                        <TrendingUp /> Student Performance
-                    </h2>
+                    <div className="flex items-center justify-between gap-2 mb-4">
+                        <h2 className="text-xl font-extrabold flex items-center gap-2">
+                            <TrendingUp /> Student Performance
+                        </h2>
+                        {useSyntheticData && displayedStudents.length > 25 && (
+                            <span className="text-xs font-bold text-duo-muted uppercase tracking-wider">
+                                Showing Top 25 of {displayedStudents.length}
+                            </span>
+                        )}
+                    </div>
                     <div className="bg-duo-card border-2 border-duo-border rounded-3xl overflow-hidden shadow-xl">
                         <div className="overflow-x-auto">
                             <table className="w-full text-left">
@@ -263,7 +481,12 @@ const CourseAnalyticsScreen: React.FC<CourseAnalyticsScreenProps> = ({ course, o
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y-2 divide-duo-border">
-                                    {students.sort((a, b) => (b.xp || 0) - (a.xp || 0)).map((student, index) => (
+                                    {[...displayedStudents]
+                                        .sort((a, b) => (b.xp || 0) - (a.xp || 0))
+                                        .slice(0, useSyntheticData ? 25 : displayedStudents.length)
+                                        .map((student, index) => {
+                                            const analyticInfo = displayedAnalyticStudents.find(a => a.id === student.id);
+                                            return (
                                         <tr
                                             key={student.id}
                                             onClick={() => setSelectedStudent(student)}
@@ -271,8 +494,8 @@ const CourseAnalyticsScreen: React.FC<CourseAnalyticsScreenProps> = ({ course, o
                                         >
                                             <td className="p-4 font-bold text-duo-muted w-16">#{index + 1}</td>
                                             <td className="p-4">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 rounded-full border border-duo-border bg-duo-bg overflow-hidden">
+                                                <div className="flex items-center gap-3 flex-wrap">
+                                                    <div className="w-10 h-10 rounded-full border border-duo-border bg-duo-bg overflow-hidden shrink-0">
                                                         {student.avatarUrl ? (
                                                             <img
                                                                 src={student.avatarUrl}
@@ -289,8 +512,8 @@ const CourseAnalyticsScreen: React.FC<CourseAnalyticsScreenProps> = ({ course, o
                                                         {student.name}
                                                     </span>
                                                     {/* Risk Indicator */}
-                                                    {analyticStudents.find(a => a.id === student.id)?.is_at_risk && (
-                                                        <span className="bg-red-500/10 text-red-500 text-[10px] font-extrabold uppercase tracking-widest px-2 py-1 rounded ml-2 border border-red-500/20">
+                                                    {analyticInfo?.is_at_risk && (
+                                                        <span className="bg-red-500/10 text-red-500 text-[10px] font-extrabold uppercase tracking-widest px-2 py-1 rounded border border-red-500/20">
                                                             ⚠️ At Risk
                                                         </span>
                                                     )}
@@ -304,11 +527,12 @@ const CourseAnalyticsScreen: React.FC<CourseAnalyticsScreenProps> = ({ course, o
                                                 </button>
                                             </td>
                                         </tr>
-                                    ))}
-                                    {students.length === 0 && (
+                                            );
+                                        })}
+                                    {displayedStudents.length === 0 && (
                                         <tr>
                                             <td colSpan={5} className="p-8 text-center text-duo-muted font-bold">
-                                                No students enrolled yet. Share your course code!
+                                                No students enrolled yet. Share your course code or turn on Synthesized Data!
                                             </td>
                                         </tr>
                                     )}
@@ -323,11 +547,12 @@ const CourseAnalyticsScreen: React.FC<CourseAnalyticsScreenProps> = ({ course, o
                     <h2 className="text-xl font-extrabold mb-4 flex items-center gap-2">
                         <Target /> Performance Distribution
                     </h2>
-                    <div className="bg-duo-card border-2 border-duo-border rounded-3xl p-6 shadow-xl">
-                        <AnalyticsScatterPlot students={analyticStudents} />
+                    <div className="bg-duo-card border-2 border-duo-border rounded-3xl p-4 sm:p-6 shadow-xl">
+                        <AnalyticsScatterPlot students={displayedAnalyticStudents} />
                     </div>
                 </div>
             </div>
+            )}
 
             {selectedStudent && (
                 <StudentDetailModal
