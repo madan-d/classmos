@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/classmos", "destination": "/index.html" },
+    { "source": "/classmos/", "destination": "/index.html" },
+    { "source": "/classmos/:path*", "destination": "/:path*" }
+  ]
+}
