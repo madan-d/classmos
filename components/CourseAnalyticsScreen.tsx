@@ -188,14 +188,20 @@ const randomNormal = (mean: number, stdDev: number): number => {
 
 const generateLocalSyntheticAnalytics = (count = 120): AnalyticStudent[] => {
     const raw = Array.from({ length: count }, (_, i) => {
-        const totalAccuracy = Math.round(Math.min(100, Math.max(30, randomNormal(75, 15))));
-        // Geometric distribution (p = 0.1)
-        const streak = Math.max(1, Math.min(45, Math.ceil(Math.log(1 - Math.random()) / Math.log(0.9))));
-        const xp = Math.max(50, Math.round(Math.abs(randomNormal(1000, 500)) + streak * 50));
+        // Latent engagement factor correlates accuracy, streak, and XP (mirrors model.py)
+        const z = randomNormal(0, 1);
+        const totalAccuracy = Math.round(Math.min(100, Math.max(30, 79 + 11 * z + randomNormal(0, 7.5))) * 10) / 10;
+        const clampedZ = Math.min(2.5, Math.max(-2.5, z));
+        const pStop = Math.min(0.45, Math.max(0.025, 0.095 * Math.exp(-0.65 * clampedZ)));
+        const u = Math.min(1 - 1e-12, Math.max(1e-12, Math.random()));
+        const streak = Math.max(1, Math.min(45, Math.ceil(Math.log(1 - u) / Math.log(1 - pStop))));
+        const xp = Math.max(50, Math.round(150 + streak * 45 + (totalAccuracy - 30) * 10 + randomNormal(0, 420)));
+
         const streakNorm = Math.min(1, Math.max(0, streak / 30)) * 100;
-        const retentionRate = Math.round(totalAccuracy * 0.7 + streakNorm * 0.3);
-        const elo = Math.round(800 + (totalAccuracy - 50) * 10 + xp / 100);
-        const isAtRisk = retentionRate < 60;
+        const rawRetention = totalAccuracy * 0.7 + streakNorm * 0.3;
+        const retentionRate = Math.round(rawRetention);
+        const elo = Math.trunc(800 + (totalAccuracy - 50) * 10 + xp / 100);
+        const isAtRisk = rawRetention < 60;
 
         return {
             id: `synth_student_${i + 1}`,
@@ -203,7 +209,7 @@ const generateLocalSyntheticAnalytics = (count = 120): AnalyticStudent[] => {
             email: `student${i + 1}@demo.classmos.app`,
             role: 'student' as const,
             joinedDate: new Date().toISOString(),
-            totalAccuracy,
+            totalAccuracy: Math.round(totalAccuracy),
             streak,
             xp,
             retentionRate,

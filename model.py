@@ -60,33 +60,36 @@ class StudentMetrics(BaseModel):
 class AnalyticsResponse(BaseModel):
     students: List[StudentMetrics]
     status: str # 'success' or 'insufficient_data'
-    source: Optional[str] = None # 'firebase' or 'synthetic'
     source: str = 'firebase'
 
 # --- Logic ---
 
-def generate_synthetic_data(n=500):
-    """Generates synthetic data for testing/demo purposes (Logic from test.py)."""
-    students = []
-    # Vectorized generation (like test.py) would be faster, but this list dict is fine for 500
-    # Matching test.py distributions
-    accuracies = np.clip(np.random.normal(75, 15, n), 30, 100)
-    streaks = np.random.geometric(p=0.1, size=n)
-    
-    for i in range(n):
-        accuracy = accuracies[i]
-        streak = int(streaks[i])
-        # XP logic from test.py: abs(normal) + streak*50
-        xp = int(abs(np.random.normal(1000, 500)) + (streak * 50))
-        
-        students.append({
-            "id": f"student_{i+1}",
-            "name": f"Student {i+1}",
-            "total_accuracy": accuracy,
-            "streak": streak,
-            "xp": xp
-        })
-    return pd.DataFrame(students)
+def generate_synthetic_data(n=500, seed: Optional[int] = None):
+    """Generates correlated synthetic student cohorts for testing and analytics demos."""
+    rng = np.random.default_rng(seed) if seed is not None else np.random
+
+    # Latent engagement/mastery factor ties accuracy, streak consistency, and XP together
+    z = rng.normal(0, 1, n)
+    accuracies = np.clip(np.round(79 + (11 * z) + rng.normal(0, 7.5, n), 1), 30, 100)
+
+    # Higher engagement lowers geometric stop probability p, producing longer realistic streaks
+    p_stop = np.clip(0.095 * np.exp(-0.65 * np.clip(z, -2.5, 2.5)), 0.025, 0.45)
+    streaks = np.clip(rng.geometric(p_stop), 1, 45).astype(int)
+
+    # XP scales with both consistency (streak) and performance (accuracy), clamped cleanly >= 50
+    xps = np.clip(
+        np.round(150 + (streaks * 45) + ((accuracies - 30) * 10) + rng.normal(0, 420, n)),
+        50,
+        None,
+    ).astype(int)
+
+    return pd.DataFrame({
+        "id": [f"student_{i+1}" for i in range(n)],
+        "name": [f"Student {i+1}" for i in range(n)],
+        "total_accuracy": accuracies,
+        "streak": streaks,
+        "xp": xps,
+    })
 
 def calculate_metrics(df):
     """
@@ -123,13 +126,13 @@ def classify_students(df):
     kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
     df['cluster'] = kmeans.fit_predict(X_scaled)
     
-    # Map clusters
+    # Map clusters safely (handles degenerate cases with fewer than 3 populated clusters)
     cluster_summary = df.groupby('cluster')['elo'].mean()
-    sorted_clusters = cluster_summary.sort_values(ascending=False).index
+    sorted_clusters = cluster_summary.sort_values(ascending=False).index.tolist()
+    tier_names = ['Top Performer', 'Consistent Learner', 'Needs Support']
     label_map = {
-        sorted_clusters[0]: 'Top Performer',
-        sorted_clusters[1]: 'Consistent Learner',
-        sorted_clusters[2]: 'Needs Support'
+        cluster_id: tier_names[min(idx, len(tier_names) - 1)]
+        for idx, cluster_id in enumerate(sorted_clusters)
     }
     df['category'] = df['cluster'].map(label_map)
     
@@ -141,8 +144,22 @@ def classify_students(df):
     X_ml = df[['total_accuracy', 'streak', 'xp']]
     y_ml = df['target_risk']
     
-    # Split
-    X_train, X_test, y_train, y_test = train_test_split(X_ml, y_ml, test_size=0.3, random_state=42)
+    # Stratify split when both classes have sufficient samples
+    n_test = int(np.ceil(len(df) * 0.3))
+    n_train = len(df) - n_test
+    can_stratify = (
+        y_ml.nunique() > 1
+        and y_ml.value_counts().min() >= 2
+        and n_test >= y_ml.nunique()
+        and n_train >= y_ml.nunique()
+    )
+    X_train, X_test, y_train, y_test = train_test_split(
+        X_ml,
+        y_ml,
+        test_size=0.3,
+        random_state=42,
+        stratify=y_ml if can_stratify else None,
+    )
     
     # --- Random Forest ---
     rf = RandomForestClassifier(n_estimators=100, random_state=42)
